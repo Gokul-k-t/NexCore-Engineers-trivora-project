@@ -23,13 +23,16 @@ load_dotenv()
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
 ai = Adaption()
 MODEL_ID = "gemma-4-31b-it"
+
 _embedder = None
+
 
 def get_embedder():
     global _embedder
     if _embedder is None:
         _embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
     return _embedder
+
 
 app = FastAPI(title="Project Echo - Organizational Memory API")
 
@@ -126,8 +129,9 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 150) -> List[str
     return [c for c in chunks if c]
 
 
-chunks = chunk_text(text)
-embeddings = [get_embedding(c) for c in chunks]
+def get_embedding(text: str) -> List[float]:
+    vec = list(get_embedder().embed([text]))[0].tolist()
+    return vec + [0.0] * (768 - len(vec))
 
 
 def extract_keywords(text: str) -> List[str]:
@@ -332,7 +336,7 @@ def ingest_content_pipeline(
     )
 
     chunks = chunk_text(text)
-    embeddings = [e.tolist() for e in embedder.embed(chunks)]
+    embeddings = [get_embedding(c) for c in chunks]
 
     chunk_rows = [
         {
@@ -383,7 +387,10 @@ def ingest_content_pipeline(
 # --- API Endpoints ---
 @app.get("/")
 def serve_frontend():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "..", "index.html"))
+    root_html = os.path.join(os.path.dirname(__file__), "..", "index.html")
+    local_html = os.path.join(os.path.dirname(__file__), "index.html")
+    target = root_html if os.path.exists(root_html) else local_html
+    return FileResponse(target)
 
 
 @app.get("/health")
@@ -675,7 +682,7 @@ def get_analytics():
         actions.append(f"Review and resolve {len(conflicts)} open conflict(s) in Proactive Insights.")
     if single_source_projects:
         actions.append(f"Add supporting docs or post-mortems for {single_source_projects[0]}.")
-    actions.append("Run Memory Evaluation to verify retrieval accuracy after new uploads.")
+    actions.append("Use Insights & Graph to spot gaps and connections after new uploads.")
 
     return {
         "sources_count": len(docs),
@@ -686,74 +693,4 @@ def get_analytics():
         "by_project": by_project,
         "information_gaps": gaps,
         "suggested_actions": actions,
-    }
-
-
-@app.post("/evaluate")
-def run_memory_evaluation():
-    test_cases = [
-        {
-            "question": "How did we fix Redis connection timeouts?",
-            "expected_keywords": ["async", "pool", "max_connections", "redis"],
-            "should_find": True,
-        },
-        {
-            "question": "What is our authentication policy for internal microservices?",
-            "expected_keywords": ["jwt", "postgresql", "session", "auth"],
-            "should_find": True,
-        },
-        {
-            "question": "What bug is the Phoenix Analytics team facing?",
-            "expected_keywords": ["phoenix", "timeout", "redis", "200"],
-            "should_find": True,
-        },
-        {
-            "question": "What is our company's Mars colonization budget for 2035?",
-            "expected_keywords": [],
-            "should_find": False,
-        },
-    ]
-
-    results = []
-    passed = 0
-    total_conf = 0
-
-    for tc in test_cases:
-        res = query_memory(QueryRequest(question=tc["question"], min_confidence=0.35))
-        ans_lower = (res.get("answer") or "").lower()
-        conf = res.get("confidence_score", 0)
-        sources = res.get("sources", [])
-
-        if tc["should_find"]:
-            kw_hit = any(k in ans_lower for k in tc["expected_keywords"])
-            has_source = len(sources) > 0
-            ok = kw_hit and has_source
-            reason = "Grounded with verified source" if ok else "Missing expected facts or source citation"
-        else:
-            ok = len(sources) == 0 or "couldn't find" in ans_lower or "does not contain" in ans_lower
-            reason = "Correctly refused hallucination" if ok else "Potential hallucination detected"
-
-        if ok:
-            passed += 1
-        total_conf += conf
-        results.append(
-            {
-                "question": tc["question"],
-                "passed": ok,
-                "confidence": conf,
-                "sources_used": [s["filename"] for s in sources],
-                "reason": reason,
-                "answer_preview": (res.get("answer") or "")[:180],
-            }
-        )
-
-    accuracy = int(round((passed / len(test_cases)) * 100))
-    avg_conf = int(round(total_conf / len(test_cases)))
-
-    return {
-        "accuracy_pct": accuracy,
-        "passed": passed,
-        "total": len(test_cases),
-        "avg_confidence": avg_conf,
-        "results": results,
     }
