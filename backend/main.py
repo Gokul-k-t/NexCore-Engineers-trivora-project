@@ -23,7 +23,13 @@ load_dotenv()
 supabase = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_KEY"])
 ai = Adaption()
 MODEL_ID = "gemma-4-31b-it"
-embedder = TextEmbedding(model_name="BAAI/bge-base-en-v1.5")
+_embedder = None
+
+def get_embedder():
+    global _embedder
+    if _embedder is None:
+        _embedder = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+    return _embedder
 
 app = FastAPI(title="Project Echo - Organizational Memory API")
 
@@ -120,8 +126,7 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 150) -> List[str
     return [c for c in chunks if c]
 
 
-def get_embedding(text: str) -> List[float]:
-    return list(embedder.embed([text]))[0].tolist()
+embeddings = [get_embedding(c) for c in chunks]
 
 
 def extract_keywords(text: str) -> List[str]:
