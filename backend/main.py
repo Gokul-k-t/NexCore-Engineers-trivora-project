@@ -293,7 +293,8 @@ def ingest_content_pipeline(
     if not text.strip():
         raise HTTPException(status_code=400, detail="Could not extract text from content.")
 
-    storage_path = f"uploads/{filename}"
+    safe_filename = re.sub(r"[^a-zA-Z0-9._-]+", "_", os.path.basename(filename)) or "upload.bin"
+    storage_path = f"uploads/{safe_filename}"
     supabase.storage.from_("echo-docs").upload(storage_path, file_bytes, {"upsert": "true"})
     file_url = supabase.storage.from_("echo-docs").get_public_url(storage_path)
 
