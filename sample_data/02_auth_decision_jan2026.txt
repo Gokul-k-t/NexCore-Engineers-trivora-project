@@ -1,0 +1,6 @@
+Project: Core Platform
+Team: Security Engineering
+Date: 2026-01-10
+Title: Architecture Decision - Session Management
+
+Decision: All internal microservices must use stateful server-side sessions stored in PostgreSQL with a 24-hour expiry. JWT tokens are prohibited for internal APIs due to revocation concerns.

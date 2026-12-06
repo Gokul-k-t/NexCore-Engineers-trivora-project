@@ -1,0 +1,6 @@
+Project: Phoenix Analytics
+Team: Data Engineering
+Date: 2026-12-01
+Title: Active Bug - API Workers Hanging Under Load
+
+We are seeing intermittent freezes in our Phoenix FastAPI service whenever concurrent users exceed 200. Logs show "TimeoutError: Max connections reached" when talking to our Redis cache. We have already tried increasing server RAM, which did not help. Investigating next steps.

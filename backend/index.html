@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101c2b">
+  <title>Echo — Organizational Memory</title>
+  <style>
+    :root{--navy:#101c2b;--navy2:#17283b;--bg:#f4f6fa;--card:#fff;--ink:#172337;--muted:#6b7789;--line:#e5e9f0;--teal:#18a6a0;--blue:#4169e1;--soft:#e9f7f6;--shadow:0 8px 28px #1723370b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:14px Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    a{color:var(--teal);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .app{display:none;min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:var(--navy);color:#d8e3f0;padding:22px 15px;display:flex;flex-direction:column;z-index:5;overflow-y:auto}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 9px 22px;color:white;font-size:20px;font-weight:750}
+    .logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#29c5bd,#3776e8);display:grid;place-items:center;color:white;font-weight:900}
+    .workspace{font-size:10px;letter-spacing:1.4px;color:#8295aa;padding:10px 11px 8px}
+    .nav button{width:100%;border:0;background:none;color:#c2cedb;text-align:left;padding:10px 11px;border-radius:9px;margin:2px 0;display:flex;gap:12px;align-items:center}
+    .nav button:hover,.nav button.active{background:#ffffff16;color:white}
+    .nav .ico{width:20px;text-align:center;font-size:15px}
+    .nav-group-title{font-size:11px;font-weight:750;color:#8fa6bf;padding:10px 11px 4px;display:flex;align-items:center;gap:8px;letter-spacing:.4px;text-transform:uppercase}
+    .nav-sub{padding-left:14px;border-left:1px solid #ffffff1a;margin:2px 0 6px 18px}
+    .nav-sub button{padding:8px 10px;font-size:13px}
+    .badge{margin-left:auto;background:#e05252;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:none}
+    .badge.green{background:#18a6a0;display:inline-block}
+    .sidebottom{margin-top:auto;border-top:1px solid #ffffff20;padding:14px 8px 4px;display:flex;flex-direction:column;gap:10px}
+    .sideuser{display:flex;gap:10px;align-items:center}
+    .avatar{width:34px;height:34px;border-radius:50%;background:#dce9ff;color:#244b9b;display:grid;place-items:center;font-weight:750;flex:none;overflow:hidden;position:relative}
+    .avatar img{width:100%;height:100%;object-fit:cover}
+    .sidebottom small{display:block;color:#9aabba;margin-top:2px}
+    .logout-btn{width:100%;border:1px solid #ffffff26;background:#ffffff10;color:#d8e3f0;border-radius:8px;padding:7px;font-size:12px;font-weight:600}
+    .logout-btn:hover{background:#ffffff22;color:#fff}
+    .main{margin-left:252px;min-height:100vh}
+    .topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:3}
+    .crumb{color:var(--muted)}
+    .topright{display:flex;align-items:center;gap:14px}
+    .pill{border-radius:30px;padding:6px 10px;background:#e9f7f1;color:#23764d;font-size:11px;font-weight:700}
+    .pill.offline{background:#fdecec;color:#b42318}
+    .pill.role-mgr{background:#edf2ff;color:#244b9b}
+    .content{max-width:1280px;margin:auto;padding:28px 32px 130px}
+    .welcome{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+    .welcome h1{font-size:26px;margin:0 0 6px;letter-spacing:-.6px}
+    .muted{color:var(--muted)}
+    .btn{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 14px;font-weight:650;color:var(--ink)}
+    .btn.primary{background:var(--teal);border-color:var(--teal);color:white}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn:hover:not(:disabled){filter:brightness(.97)}
+    .grid{display:grid;gap:16px}
+    .stats{grid-template-columns:repeat(4,1fr);margin-bottom:20px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+    .statlabel{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+    .stat{font-size:27px;font-weight:760;margin-top:8px}
+    .statnote{font-size:11px;color:#21845b;margin-top:4px}
+    .cols{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+    .cols2{grid-template-columns:1fr 1fr}
+    h2{font-size:17px;margin:0 0 6px}
+    h3{font-size:14px;margin:0}
+    .sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+    .quick button{border:1px solid var(--line);background:#fff;border-radius:10px;text-align:left;padding:14px}
+    .quick b{display:block;margin:6px 0}
+    .quick span{color:var(--muted);font-size:12px}
+    .docrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .docrow:last-child{border:0}
+    .fileicon{width:38px;height:42px;border-radius:8px;background:#edf2ff;color:#4264c4;display:grid;place-items:center;font-weight:800;font-size:10px;flex:none}
+    .docmeta{flex:1;min-width:0}
+    .docmeta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .docmeta small{color:var(--muted);display:block;margin-top:2px}
+    .tag{font-size:11px;border-radius:20px;background:#eff3f8;padding:4px 9px;color:#5b6879;white-space:nowrap;display:inline-block}
+    .tag.urgent{background:#fee4e2;color:#b42318;font-weight:700}
+    .tag.warn{background:#fef0c7;color:#b54708;font-weight:700}
+    .tag.done{background:#e9f7f1;color:#1b6e47;font-weight:700}
+    .tag.up{background:#edf2ff;color:#244b9b;font-weight:700}
+    .insight-card{border-left:4px solid var(--teal);background:#f2fbfa;border-radius:10px;padding:15px 16px;margin-bottom:12px}
+    .insight-card.conflict{border-left-color:#d94848;background:#fef3f2}
+    .insight-card.update{border-left-color:#e08e26;background:#fff9eb}
+    .insight-tag{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:3px 8px;border-radius:20px;margin-bottom:6px;background:#d1f3ef;color:#0f6b67}
+    .insight-card.conflict .insight-tag{background:#fee4e2;color:#b42318}
+    .insight-card.update .insight-tag{background:#fef0c7;color:#b54708}
+    .activity{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+    .activity:last-child{border:0}
+    .dot{width:8px;height:8px;background:var(--teal);border-radius:50%;margin-top:6px;flex:none}
+    .dot.red{background:#d94848}
+    .page{display:none}
+    .page.active{display:block}
+    .search{display:flex;gap:8px;max-width:680px}
+    .search input,.field{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;width:100%;outline:none}
+    .search input:focus,.field:focus{border-color:var(--teal)}
+    .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .checkgroup{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 14px}
+    .checkgroup label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top}
+    .table th{color:var(--muted);font-weight:650;text-transform:uppercase;font-size:11px}
+    .employee{display:flex;align-items:center;gap:10px}
+    .subtabs{display:flex;gap:8px;margin-bottom:16px}
+    .subtabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;font-weight:650;color:var(--muted)}
+    .subtabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+    .barrow{display:flex;align-items:center;gap:12px;margin:10px 0}
+    .barlabel{width:120px;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bartrack{flex:1;height:10px;background:#edf2f7;border-radius:20px;overflow:hidden}
+    .barfill{height:100%;background:linear-gradient(90deg,#18a6a0,#3776e8);border-radius:20px}
+    .barval{width:34px;text-align:right;font-size:12px;font-weight:700}
+
+    /* Home Profile & Attendance */
+    .profile-card{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+    .profile-pic-wrap{position:relative;width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#29c5bd,#3776e8);display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800;overflow:hidden;cursor:pointer;border:3px solid #fff;box-shadow:0 6px 18px #101c2b22}
+    .profile-pic-wrap img{width:100%;height:100%;object-fit:cover}
+    .profile-pic-overlay{position:absolute;inset:auto 0 0 0;background:#101c2baa;color:#fff;font-size:10px;text-align:center;padding:3px 0}
+    .proj-card{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfcfe;display:flex;flex-direction:column;gap:8px}
+    .proj-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+    .deadline-alert{font-size:12px;padding:7px 10px;border-radius:8px;background:#fef3f2;border:1px solid #fecdca;color:#b42318;font-weight:600}
+    .deadline-alert.chill{background:#f2fbfa;border-color:#ccece8;color:#0f6b67}
+    .att-timer{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--navy);margin:6px 0}
+
+    /* Connect (Teams-like Chat) */
+    .connect-grid{display:grid;grid-template-columns:240px minmax(0,1fr) 290px;gap:14px;height:calc(100vh - 175px);min-height:540px}
+    .connect-grid.emp-view{grid-template-columns:250px minmax(0,1fr)}
+    .connect-panel{background:#fff;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
+    .connect-head{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between;align-items:center;background:#fbfcfe}
+    .connect-list{flex:1;overflow-y:auto;padding:8px}
+    .connect-sec{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.8px;padding:10px 8px 4px;text-transform:uppercase}
+    .connect-item{width:100%;border:0;background:none;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;text-align:left;color:var(--ink)}
+    .connect-item:hover,.connect-item.active{background:#e9f7f6;color:#0f6b67;font-weight:650}
+    .status-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;display:inline-block;flex:none}
+    .status-dot.away{background:#f59e0b}
+    .status-dot.offline{background:#94a3b8}
+    .connect-msgs{flex:1;overflow-y:auto;padding:16px;background:#f8fafc;display:flex;flex-direction:column;gap:10px}
+    .cmsg{max-width:78%;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);line-height:1.45}
+    .cmsg.mine{margin-left:auto;background:#e9f7f6;border-color:#ccece8}
+    .cmsg-meta{font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;gap:8px;justify-content:space-between}
+    .connect-input{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;background:#fff}
+    .timing-card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:10px;background:#fbfcfe}
+    .timing-row{display:flex;justify-content:space-between;font-size:12px;margin-top:5px;color:#475467}
+
+    /* Interactive Knowledge Graph */
+    .kg-legend{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 0 14px;font-size:13px;color:var(--ink)}
+    .kg-legend label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500}
+    .kg-wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:stretch}
+    .kg-canvas{width:100%;height:440px;background:#f7f5f0;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+    .kg-detail{background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:440px}
+    .kg-conn{padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;font-size:12px;cursor:pointer}
+    .kg-conn:hover{border-color:var(--teal)}
+
+    /* AI Chat */
+    .chatbox{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:540px}
+    .filterbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 12px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;margin-top:10px;font-size:12px}
+    .filterbar select{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px}
+    .chatmessages{flex:1;overflow:auto;padding:18px;background:#f8fafc;border-radius:12px;margin:12px 0}
+    .bubble{max-width:86%;padding:13px 15px;border-radius:13px;margin:10px 0;line-height:1.55;background:white;border:1px solid var(--line);white-space:pre-wrap}
+    .bubble.me{margin-left:auto;background:#e9f7f6;border-color:#ccece8}
+    .bubble-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+    .conf-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#e9f7f1;color:#1b6e47}
+    .conf-badge.Medium{background:#fff4e5;color:#b54708}
+    .conf-badge.Low{background:#fdecec;color:#b42318}
+    .dots-btn{border:1px solid var(--line);background:#f8fafc;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:900;letter-spacing:2px;color:var(--muted)}
+    .thinking-box{display:none;background:#f4f7fb;border:1px dashed #c8d3e1;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#475467;white-space:normal}
+    .thinking-box.open{display:block}
+    .sources-box{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;white-space:normal}
+    .sources-box a{display:inline-block;margin:4px 6px 0 0;padding:4px 9px;background:#edf2ff;color:#244b9b;border-radius:6px;font-weight:600}
+    .followups{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;white-space:normal}
+    .followups button{border:1px solid #ccece8;background:#f2fbfa;color:#0f6b67;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600}
+    .chatinput{display:flex;gap:8px;align-items:center}
+    .chatinput input{flex:1}
+    .attach-btn{border:1px solid var(--line);background:#f8fafc;border-radius:9px;padding:10px 13px;font-size:16px}
+
+    /* Floating Genie Robo + Cloud */
+    .genie-wrap{position:fixed;right:24px;bottom:20px;z-index:12;display:flex;flex-direction:column;align-items:flex-end;cursor:pointer;user-select:none}
+    .genie-cloud{background:#fff;border:2px solid #18a6a0;color:var(--navy);padding:10px 15px;border-radius:24px;box-shadow:0 10px 26px #101c2b26;font-size:12px;font-weight:700;max-width:230px;margin-bottom:8px;position:relative;animation:cloudPulse 3.5s ease-in-out infinite}
+    .genie-cloud::after{content:"";position:absolute;right:26px;bottom:-8px;width:14px;height:14px;background:#fff;border-right:2px solid #18a6a0;border-bottom:2px solid #18a6a0;transform:rotate(45deg)}
+    .genie-bot{width:68px;height:82px;display:flex;flex-direction:column;align-items:center;animation:genieFloat 2.8s ease-in-out infinite;filter:drop-shadow(0 10px 14px #101c2b44)}
+    @keyframes genieFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+    @keyframes cloudPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#142337;color:white;padding:11px 17px;border-radius:9px;display:none;z-index:20}
+    .login{min-height:100vh;display:grid;grid-template-columns:1.1fr .9fr;background:white}
+    .loginleft{background:linear-gradient(145deg,#101c2b,#1a3a52);color:white;padding:8vw;display:flex;flex-direction:column;justify-content:center}
+    .loginleft h1{font-size:42px;line-height:1.12;max-width:540px}
+    .loginleft p{color:#c3d1df;line-height:1.7;max-width:490px}
+    .loginright{display:grid;place-items:center;padding:30px}
+    .loginform{width:min(410px,100%)}
+    .loginform h2{font-size:25px;margin-bottom:7px}
+    .loginform label{display:block;font-size:12px;font-weight:700;margin:14px 0 6px}
+    .loginform .btn{width:100%;margin-top:16px}
+    .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    .demo-btn{border:1px solid var(--line);background:#f8fafc;border-radius:9px;padding:9px 10px;text-align:left;font-size:12px}
+    .demo-btn:hover{border-color:var(--teal);background:#effbfa}
+    .demo-btn b{display:block;color:var(--ink)}
+    .demo-btn small{color:var(--muted)}
+    @media(max-width:1024px){.connect-grid{grid-template-columns:1fr;height:auto}}
+    @media(max-width:960px){.kg-wrap{grid-template-columns:1fr}.sidebar{width:74px;padding:18px 9px}.brand span,.nav button .txt,.workspace,.sidebottom .usertext,.badge,.nav-group-title span,.logout-btn{display:none}.nav-sub{margin-left:0;padding-left:0;border:0}.nav button{justify-content:center}.main{margin-left:74px}.stats{grid-template-columns:repeat(2,1fr)}.cols,.cols2,.formgrid{grid-template-columns:1fr}.content{padding:24px 18px}.topbar{padding:0 18px}.login{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN WITH 4 ACCOUNTS -->
+  <div id="login" class="login">
+    <section class="loginleft">
+      <div class="brand"><div class="logo">E</div><span>echo</span></div>
+      <h1>Your team's knowledge, finally connected.</h1>
+      <p>One secure AI-powered Organizational Memory workspace for team chat, attendance tracking, documents, knowledge graphs, and proactive discovery.</p>
+    </section>
+    <section class="loginright">
+      <form class="loginform" id="loginform">
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in with one of the 4 workspace IDs (2 Managers, 2 Employees).</p>
+        <label>Work email</label>
+        <input class="field" id="email" type="email" value="priya@meridian.example" required>
+        <label>Password</label>
+        <input class="field" id="password" type="password" value="EchoDemo123!" required>
+        <button class="btn primary" type="submit">Sign in to Echo</button>
+
+        <div style="margin-top:18px;font-size:12px;font-weight:700;color:var(--muted)">Quick-switch demo accounts (Password: EchoDemo123!):</div>
+        <div class="demo-grid">
+          <button type="button" class="demo-btn" onclick="quickFill('priya@meridian.example')"><b>Priya Nair</b><small>👑 Manager · Engineering</small></button>
+          <button type="button" class="demo-btn" onclick="quickFill('sara@meridian.example')"><b>Sara Okafor</b><small>👑 Manager · Finance</small></button>
+          <button type="button" class="demo-btn" onclick="quickFill('alex@meridian.example')"><b>Alex Smith</b><small>👤 Employee · Product</small></button>
+          <button type="button" class="demo-btn" onclick="quickFill('tom@meridian.example')"><b>Tom Becker</b><small>👤 Employee · Engineering</small></button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="logo">E</div><span>echo</span></div>
+      <div class="workspace">WORKSPACE</div>
+      <nav class="nav">
+        <button class="active" data-page="home"><span class="ico">👤</span><span class="txt">Home</span></button>
+        <button data-page="connect"><span class="ico">💬</span><span class="txt">Connect</span><span class="badge green" id="onlineBadge">3</span></button>
+        <button data-page="overview"><span class="ico">⌂</span><span class="txt">Overview</span></button>
+        <button data-page="ask"><span class="ico">✧</span><span class="txt">AI assistant</span></button>
+
+        <div class="nav-group-title">🧠 <span>Brain</span></div>
+        <div class="nav-sub">
+          <button data-page="insights"><span class="ico">⚡</span><span class="txt">Insights & Graph</span><span class="badge" id="insightbadge">0</span></button>
+          <button data-page="files"><span class="ico">▤</span><span class="txt">Knowledge library</span></button>
+        </div>
+
+        <button data-page="upload"><span class="ico">↑</span><span class="txt">Upload & text form</span></button>
+        <button data-page="team"><span class="ico">♧</span><span class="txt">People & access</span></button>
+        <button data-page="history"><span class="ico">◷</span><span class="txt">History</span></button>
+      </nav>
+      <div class="sidebottom">
+        <div class="sideuser">
+          <div class="avatar" id="sideAvatar">PN</div>
+          <div class="usertext"><span id="sideName">Priya Nair</span><small id="sideRole">Engineering · Manager</small></div>
+        </div>
+        <button class="logout-btn" onclick="signOut()">⇄ Switch Account / Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div><span class="crumb">Workspace</span> / <b id="pagetitle">Home</b></div>
+        <div class="topright">
+          <span class="pill role-mgr" id="roleBadge">👑 Manager</span>
+          <span class="pill" id="apiStatus">● Checking backend…</span>
+          <div class="avatar" id="topAvatar">PN</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- HOME -->
+        <section id="home" class="page active">
+          <div class="welcome">
+            <div><h1 id="welcomeGreeting">Welcome Home 👋</h1><p class="muted">Your personal workspace hub, project timelines, and attendance tracker.</p></div>
+            <button class="btn primary" onclick="go('upload')">＋ Add a source</button>
+          </div>
+
+          <div class="grid cols" style="margin-bottom:20px">
+            <div class="card profile-card">
+              <div class="profile-pic-wrap" title="Click to upload profile picture" onclick="document.getElementById('picUpload').click()">
+                <span id="profileInitials">👤</span>
+                <img id="profileImg" style="display:none" alt="Profile">
+                <div class="profile-pic-overlay">Upload</div>
+              </div>
+              <input type="file" id="picUpload" accept="image/*" hidden>
+              <div style="flex:1;min-width:200px">
+                <h2 style="font-size:21px;margin-bottom:4px" id="homeName">Priya Nair</h2>
+                <div class="muted" id="homeEmail">priya@meridian.example</div>
+                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="tag up" id="homeDeptRole">Engineering · Manager</span>
+                  <span class="tag done">🔥 12-Day Attendance Streak</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="sectionhead" style="margin-bottom:6px">
+                <h3>🕒 Working Hours & Attendance</h3>
+                <span class="tag done" id="attBadge">● Checked In</span>
+              </div>
+              <div class="att-timer" id="attTimer">06h 24m 10s</div>
+              <div class="muted" style="font-size:12px;margin-bottom:10px">Logged in at: <b id="myLoginTime">09:05 AM</b> · Weekly: <b>34.4 / 40 hrs</b></div>
+              <div class="bartrack" style="margin-bottom:12px"><div class="barfill" style="width:86%"></div></div>
+              <button class="btn primary" id="attBtn" style="width:100%" onclick="toggleAttendance()">⏸ Check Out for Today</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sectionhead">
+              <div>
+                <h2>🚀 My Projects & Deadlines</h2>
+                <span class="muted">Track ongoing progress, upcoming tenures, and completed milestones</span>
+              </div>
+              <div class="subtabs" style="margin:0">
+                <button class="active" id="ptOngoing" onclick="filterHomeProjects('ongoing')">Ongoing (2)</button>
+                <button id="ptUpcoming" onclick="filterHomeProjects('upcoming')">Upcoming (2)</button>
+                <button id="ptCompleted" onclick="filterHomeProjects('completed')">Completed (2)</button>
+              </div>
+            </div>
+            <div class="grid cols2" id="homeProjectsGrid"></div>
+          </div>
+        </section>
+
+        <!-- CONNECT (TEAMS-STYLE CHAT + MANAGER ATTENDANCE MONITOR) -->
+        <section id="connect" class="page">
+          <div class="welcome">
+            <div>
+              <h1>Connect — Team Chat</h1>
+              <p class="muted" id="connectSubtitle">Chat with teammates in real time and see who is online.</p>
+            </div>
+          </div>
+
+          <div class="connect-grid" id="connectGrid">
+            <!-- Left: Channels & Online People -->
+            <div class="connect-panel">
+              <div class="connect-head"><span>Channels & People</span><span class="tag done" id="onlineCountTag">3 Online</span></div>
+              <div class="connect-list" id="connectSidebar"></div>
+            </div>
+
+            <!-- Center: Active Chat -->
+            <div class="connect-panel">
+              <div class="connect-head">
+                <span id="activeRoomTitle"># general</span>
+                <span class="muted" style="font-size:12px" id="activeRoomMeta">Team Channel</span>
+              </div>
+              <div class="connect-msgs" id="connectMsgs"></div>
+              <form class="connect-input" id="connectForm">
+                <input class="field" id="connectInput" placeholder="Type a message in Connect…" autocomplete="off">
+                <button class="btn primary" type="submit">Send</button>
+              </form>
+            </div>
+
+            <!-- Right: Manager-Only Employee Working & Login Timings -->
+            <div class="connect-panel" id="managerTimingsPanel">
+              <div class="connect-head">
+                <span>⏱️ Employee Timings</span>
+                <span class="tag up">Manager View</span>
+              </div>
+              <div class="connect-list" id="employeeTimingsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- OVERVIEW -->
+        <section id="overview" class="page">
+          <div class="welcome"><div><h1>Workspace Overview</h1><p class="muted">Live snapshot of your organizational memory.</p></div><button class="btn primary" onclick="go('upload')">＋ Add a source</button></div>
+          <div class="grid stats">
+            <div class="card"><div class="statlabel">Sources</div><div class="stat" id="statdocs">0</div><div class="statnote">PDF, DOCX, PPTX & Text</div></div>
+            <div class="card"><div class="statlabel">Proactive insights</div><div class="stat" id="statinsights">0</div><div class="statnote" style="color:#b47b22">Updates, conflicts & discoveries</div></div>
+            <div class="card"><div class="statlabel">Decisions recorded</div><div class="stat" id="statdecisions">0</div><div class="statnote">Tracked in Decision History</div></div>
+            <div class="card"><div class="statlabel">AI answers</div><div class="stat" id="statanswers">0</div><div class="statnote">Hybrid semantic + keyword</div></div>
+          </div>
+          <div class="grid cols" style="margin-top:16px">
+            <div class="card">
+              <div class="sectionhead"><div><h2>Recently added</h2><span class="muted">Latest indexed documents</span></div><button class="btn" onclick="go('files')">View all</button></div>
+              <div id="recent"><p class="muted">Loading…</p></div>
+            </div>
+            <div class="card">
+              <div class="sectionhead"><div><h2>Latest discoveries</h2><span class="muted">Proactive AI alerts</span></div><button class="btn" onclick="go('insights')">View all</button></div>
+              <div id="recentinsights"><p class="muted">Loading…</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AI ASSISTANT -->
+        <section id="ask" class="page">
+          <div class="welcome"><div><h1>Ask Echo AI</h1><p class="muted">Hybrid semantic + keyword search with confidence scoring, filters, thinking steps (•••), and in-chat upload (📎).</p></div></div>
+          <div class="card chatbox">
+            <div class="filterbar">
+              <b>🔍 Retrieval Filters:</b>
+              <label>Project: <select id="projectFilter"><option value="All">All Projects</option></select></label>
+              <label>Min Confidence:
+                <select id="confFilter">
+                  <option value="0">Any (0%+)</option>
+                  <option value="0.45">Medium (45%+)</option>
+                  <option value="0.65">High (65%+)</option>
+                </select>
+              </label>
+            </div>
+            <div class="chatmessages" id="messages">
+              <div class="bubble">Hi! Ask me anything about your organization's memory, or click <b>📎</b> below to drop a PDF, Word, PowerPoint, or text file right into the chat.</div>
+              <div class="quick" style="margin:0">
+                <button onclick="askExample('How did we fix Redis connection timeouts before?')">Redis timeout fix</button>
+                <button onclick="askExample('What is our authentication policy for microservices?')">Auth policy</button>
+                <button onclick="askExample('What active bugs is the Phoenix Analytics team facing?')">Phoenix bug</button>
+              </div>
+            </div>
+            <form class="chatinput" id="chatform">
+              <input type="file" id="chatfile" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json" hidden>
+              <button type="button" class="attach-btn" title="Add file in chat" onclick="document.getElementById('chatfile').click()">📎</button>
+              <input class="field" id="chatq" placeholder="Ask a question or click 📎 to add a document to memory…" autocomplete="off">
+              <button class="btn primary" id="sendbtn">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- BRAIN -> INSIGHTS & KNOWLEDGE GRAPH -->
+        <section id="insights" class="page">
+          <div class="welcome">
+            <div><h1>Knowledge Graph & Analytics</h1><p class="muted">People, projects, documents, and decisions linked by what the text says. Drag nodes, click one for detail.</p></div>
+            <button class="btn" onclick="loadAllData()">↻ Refresh</button>
+          </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div class="kg-legend">
+              <label><input type="checkbox" id="kgProj" checked onchange="renderKnowledgeGraph()"> <span style="color:#1b8a84;font-size:16px">●</span> Projects</label>
+              <label><input type="checkbox" id="kgDocs" checked onchange="renderKnowledgeGraph()"> <span style="color:#5b6879;font-size:15px">▢</span> Documents</label>
+              <label><input type="checkbox" id="kgDecs" checked onchange="renderKnowledgeGraph()"> <span style="color:#c96a2b;font-size:15px">◇</span> Decisions</label>
+              <label><input type="checkbox" id="kgPpl" checked onchange="renderKnowledgeGraph()"> <span style="color:#7c5cbf;font-size:15px">○</span> People</label>
+              <span class="muted" style="margin-left:auto;font-size:12px">--- <span style="color:#d94848">replaced by</span> &nbsp;&nbsp; ··· <span style="color:#e08e26">echo link across projects</span></span>
+            </div>
+            <div class="kg-wrap">
+              <div class="kg-canvas"><svg id="kgraph" width="100%" height="440"></svg></div>
+              <div class="kg-detail" id="kgDetail"><div class="muted" style="margin:auto;text-align:center">Select a node to see what connects to it.</div></div>
+            </div>
+          </div>
+
+          <div class="grid stats">
+            <div class="card"><div class="statlabel">Sources</div><div class="stat" id="anSources">0</div></div>
+            <div class="card"><div class="statlabel">Knowledge Units</div><div class="stat" id="anUnits">0</div></div>
+            <div class="card"><div class="statlabel">Decisions</div><div class="stat" id="anDecisions">0</div></div>
+            <div class="card"><div class="statlabel">Open Conflicts</div><div class="stat" id="anConflicts" style="color:#b42318">0</div></div>
+          </div>
+
+          <div class="grid cols2" style="margin-bottom:16px">
+            <div class="card"><h2>Knowledge by type</h2><div id="chartType"></div></div>
+            <div class="card"><h2>Sources by project</h2><div id="chartProject"></div></div>
+          </div>
+
+          <div class="grid cols2" style="margin-bottom:16px">
+            <div class="card"><h2>Information gaps</h2><div id="infoGaps"></div></div>
+            <div class="card"><h2>Suggested next actions</h2><ul id="nextActions" style="padding-left:18px;line-height:1.8;margin:8px 0 0"></ul></div>
+          </div>
+
+          <div class="card">
+            <h2 style="margin-bottom:12px">Proactive Discoveries & Conflicts</h2>
+            <div id="insightslist"><p class="muted">Loading insights…</p></div>
+          </div>
+        </section>
+
+        <!-- BRAIN -> KNOWLEDGE LIBRARY -->
+        <section id="files" class="page">
+          <div class="welcome"><div><h1>Knowledge library</h1><p class="muted">All PDFs, Word docs, PowerPoints, and text notes indexed in memory.</p></div><button class="btn primary" onclick="go('upload')">＋ Add a source</button></div>
+          <div class="card">
+            <div class="search" style="margin-bottom:16px"><input id="filter" placeholder="Search title, filename, project, or team…"></div>
+            <div id="filelist"><p class="muted">Loading…</p></div>
+          </div>
+        </section>
+
+        <!-- UPLOAD & TEXT FORM -->
+        <section id="upload" class="page">
+          <div class="welcome"><div><h1>Add a source</h1><p class="muted">Upload a PDF, Word (.docx), PowerPoint (.pptx), or text file—or paste notes directly.</p></div></div>
+          <div class="card" style="max-width:860px">
+            <form id="sourceForm">
+              <label class="muted"><b>Title</b></label>
+              <input class="field" id="srcTitle" placeholder="e.g., Atlas incident review, 2 Dec" style="margin:6px 0 14px" required>
+
+              <div class="formgrid">
+                <div>
+                  <label class="muted"><b>Type</b></label>
+                  <select class="field" id="srcType" style="margin:6px 0 14px">
+                    <option>Meeting transcript</option>
+                    <option>Decision</option>
+                    <option>Update</option>
+                    <option>Issue</option>
+                    <option>Lesson</option>
+                    <option>Solution</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="muted"><b>Project</b></label>
+                  <input class="field" id="srcProject" list="projectSuggestions" placeholder="e.g., Atlas, Core Platform" style="margin:6px 0 14px" required>
+                  <datalist id="projectSuggestions"></datalist>
+                </div>
+              </div>
+
+              <div class="formgrid">
+                <div>
+                  <label class="muted"><b>Date (Auto-filled)</b></label>
+                  <input class="field" id="srcDate" type="date" style="margin:6px 0 14px" required>
+                </div>
+                <div>
+                  <label class="muted"><b>File (pdf, docx, pptx, txt, md, csv, json)</b></label>
+                  <input class="field" id="srcFile" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json" style="margin:6px 0 14px">
+                </div>
+              </div>
+
+              <label class="muted"><b>Who may read it</b></label>
+              <div class="checkgroup" id="accessChecks">
+                <label><input type="checkbox" value="Everyone" id="chkEveryone" checked> Everyone</label>
+                <label><input type="checkbox" value="Engineer" class="role-chk"> Engineer</label>
+                <label><input type="checkbox" value="Product manager" class="role-chk"> Product manager</label>
+                <label><input type="checkbox" value="Finance lead" class="role-chk"> Finance lead</label>
+                <label><input type="checkbox" value="Executive" class="role-chk"> Executive</label>
+              </div>
+
+              <label class="muted"><b>Content (Optional if uploading a file)</b></label>
+              <textarea class="field" id="srcContent" rows="5" placeholder="Paste a transcript, email, or report. Leave blank if uploading a file above." style="margin:6px 0 16px;resize:vertical"></textarea>
+
+              <div style="display:flex;gap:10px;align-items:center">
+                <button class="btn primary" id="srcSubmitBtn" type="submit">Add to memory</button>
+                <button class="btn" type="button" onclick="fillExample()">Fill an example</button>
+              </div>
+            </form>
+            <div id="srcResult" style="margin-top:14px"></div>
+          </div>
+        </section>
+
+        <!-- PEOPLE & ACCESS -->
+        <section id="team" class="page">
+          <div class="welcome">
+            <div><h1>People & access</h1><p class="muted">Workspace roles, status, and permission limits.</p></div>
+            <button class="btn primary" id="inviteBtn" onclick="handleInvite()">＋ Invite employee</button>
+          </div>
+          <div class="card">
+            <table class="table">
+              <thead><tr><th>EMPLOYEE</th><th>DEPARTMENT</th><th>ROLE</th><th>STATUS</th><th>LIMITS</th></tr></thead>
+              <tbody id="teamTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section id="history" class="page">
+          <div class="welcome">
+            <div><h1>History</h1><p class="muted">Complete audit trail of recorded organizational decisions and file uploads.</p></div>
+            <button class="btn" onclick="loadAllData()">↻ Refresh</button>
+          </div>
+          <div class="subtabs">
+            <button class="active" id="tabDecBtn" onclick="switchHistoryTab('decisions')">📌 Decision History</button>
+            <button id="tabFileBtn" onclick="switchHistoryTab('uploads')">📁 Files Upload History</button>
+          </div>
+
+          <div id="histDecisions" class="card">
+            <h2 style="margin-bottom:12px">Decision History</h2>
+            <table class="table">
+              <thead><tr><th>DECISION</th><th>PROJECT</th><th>SOURCE TITLE</th><th>DATE</th><th>RECORDED BY</th></tr></thead>
+              <tbody id="decisionHistoryBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+
+          <div id="histUploads" class="card" style="display:none">
+            <h2 style="margin-bottom:12px">Files Upload History</h2>
+            <table class="table">
+              <thead><tr><th>TITLE / FILE</th><th>FILE TYPE</th><th>PROJECT</th><th>UPLOADED BY</th><th>DATE & TIME</th><th>WHO MAY READ</th></tr></thead>
+              <tbody id="uploadHistoryBody"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating Genie-Robo with Rotating Cloud -->
+    <div class="genie-wrap" onclick="go('ask')" title="Ask Echo Genie AI">
+      <div class="genie-cloud" id="genieCloud">☁️ Need any help? Click me!</div>
+      <div class="genie-bot">
+        <svg viewBox="0 0 80 96" width="68" height="82">
+          <defs>
+            <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#29c5bd"/><stop offset="100%" stop-color="#244b9b"/>
+            </linearGradient>
+          </defs>
+          <path d="M40 62 C30 70, 52 78, 38 92 C48 84, 58 72, 46 62 Z" fill="url(#gBody)" opacity="0.88"/>
+          <line x1="40" y1="14" x2="40" y2="5" stroke="#18a6a0" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="40" cy="4" r="4" fill="#ffb020"/>
+          <rect x="16" y="14" width="48" height="36" rx="14" fill="url(#gBody)" stroke="#101c2b" stroke-width="2.5"/>
+          <rect x="23" y="22" width="34" height="18" rx="8" fill="#101c2b"/>
+          <circle cx="33" cy="31" r="4" fill="#29c5bd"/>
+          <circle cx="47" cy="31" r="4" fill="#29c5bd"/>
+          <path d="M35 37 Q40 41 45 37" stroke="#29c5bd" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M24 52 Q40 48 56 52 L50 66 Q40 69 30 66 Z" fill="#17283b" stroke="#29c5bd" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_URL = window.location.origin.startsWith("http")
+  ? window.location.origin
+  : "http://127.0.0.1:8000";
+    const $ = id => document.getElementById(id);
+
+    // --- 4 Workspace Accounts (2 Managers + 2 Employees) ---
+    const USERS = [
+      {
+        id: "mgr1", email: "priya@meridian.example", name: "Priya Nair", initials: "PN",
+        role: "Manager", dept: "Engineering", status: "online",
+        loginTime: "08:55 AM", workedSec: 7 * 3600 + 12 * 60,
+        limits: "Full access · Attendance monitor · Invite members"
+      },
+      {
+        id: "mgr2", email: "sara@meridian.example", name: "Sara Okafor", initials: "SO",
+        role: "Manager", dept: "Finance", status: "online",
+        loginTime: "09:10 AM", workedSec: 6 * 3600 + 45 * 60,
+        limits: "Full access · Attendance monitor · Invite members"
+      },
+      {
+        id: "emp1", email: "alex@meridian.example", name: "Alex Smith", initials: "AS",
+        role: "Employee", dept: "Product", status: "online",
+        loginTime: "09:05 AM", workedSec: 6 * 3600 + 24 * 60,
+        limits: "Standard access · No attendance monitor · No invites"
+      },
+      {
+        id: "emp2", email: "tom@meridian.example", name: "Tom Becker", initials: "TB",
+        role: "Employee", dept: "Engineering", status: "away",
+        loginTime: "09:32 AM", workedSec: 5 * 3600 + 48 * 60,
+        limits: "Standard access · No attendance monitor · No invites"
+      }
+    ];
+
+    let currentUser = USERS[0];
+    let docsCache = [], insightsCache = [], analyticsCache = null;
+    let chatHistory = [], answerCount = 0;
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function toast(t) {
+      $('toast').textContent = t;
+      $('toast').style.display = 'block';
+      setTimeout(() => $('toast').style.display = 'none', 3200);
+    }
+    function formatDur(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}h ${m}m ${s}s`;
+    }
+
+    function quickFill(em) {
+      $('email').value = em;
+      $('password').value = 'EchoDemo123!';
+    }
+
+    // --- Login & Role Setup ---
+    $('loginform').addEventListener('submit', e => {
+      e.preventDefault();
+      const em = $('email').value.trim().toLowerCase();
+      const pw = $('password').value;
+      const found = USERS.find(u => u.email === em);
+      if (!found || pw !== 'EchoDemo123!') {
+        toast('Use one of the 4 demo emails with password EchoDemo123!');
+        return;
+      }
+      currentUser = found;
+      currentUser.status = 'online';
+      currentUser.loginTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      applyUserSession();
+      $('login').style.display = 'none';
+      $('app').style.display = 'block';
+      loadAllData();
+      renderConnect();
+      renderTeamTable();
+      toast(`Signed in as ${currentUser.name} (${currentUser.role})`);
+    });
+
+    function signOut() {
+      $('app').style.display = 'none';
+      $('login').style.display = 'grid';
+      toast('Signed out. Pick another account to test role limits!');
+    }
+
+    function applyUserSession() {
+      const isMgr = currentUser.role === 'Manager';
+      $('welcomeGreeting').textContent = `Welcome Home, ${currentUser.name.split(' ')[0]} 👋`;
+      $('homeName').textContent = currentUser.name;
+      $('homeEmail').textContent = currentUser.email;
+      $('homeDeptRole').textContent = `${currentUser.dept} · ${currentUser.role}`;
+      $('sideName').textContent = currentUser.name;
+      $('sideRole').textContent = `${currentUser.dept} · ${currentUser.role}`;
+      $('myLoginTime').textContent = currentUser.loginTime;
+      $('roleBadge').textContent = isMgr ? '👑 Manager' : '👤 Employee';
+      $('roleBadge').className = isMgr ? 'pill role-mgr' : 'pill';
+
+      // Role limits
+      $('inviteBtn').disabled = !isMgr;
+      $('inviteBtn').title = isMgr ? 'Invite new team member' : 'Manager role required to invite members';
+      $('managerTimingsPanel').style.display = isMgr ? 'flex' : 'none';
+      $('connectGrid').classList.toggle('emp-view', !isMgr);
+      $('connectSubtitle').textContent = isMgr
+        ? 'Chat with teammates, see who is online, and monitor employee login & working timings.'
+        : 'Chat with teammates in real time and see who is online.';
+
+      applySavedAvatar();
+    }
+
+    function handleInvite() {
+      if (currentUser.role !== 'Manager') {
+        toast('Restricted: Only Managers can invite new employees.');
+        return;
+      }
+      toast('Invitation sent! (Manager privilege verified)');
+    }
+
+    function renderTeamTable() {
+      $('teamTableBody').innerHTML = USERS.map(u => `
+        <tr>
+          <td><div class="employee"><div class="avatar">${esc(u.initials)}</div><div><b>${esc(u.name)}</b><br><small class="muted">${esc(u.email)}</small></div></div></td>
+          <td>${esc(u.dept)}</td>
+          <td><span class="tag ${u.role === 'Manager' ? 'up' : ''}">${esc(u.role)}</span></td>
+          <td><span class="status-dot ${u.status === 'away' ? 'away' : ''}"></span> ${esc(u.status)}</td>
+          <td class="muted">${esc(u.limits)}</td>
+        </tr>`).join('');
+    }
+
+    // --- Rotating Genie Cloud ---
+    const genieLines = [
+      "☁️ Need any help? Click me!",
+      "☁️ Lost in docs? I remember everything! 🧞‍♂️",
+      "☁️ Deadline close? Let's crush it together! 🚀",
+      "☁️ Drop a PDF in chat & watch the magic ✨",
+      "☁️ Stuck on a bug? We might've solved it in 2025!"
+    ];
+    let genieIdx = 0;
+    setInterval(() => {
+      genieIdx = (genieIdx + 1) % genieLines.length;
+      if ($('genieCloud')) $('genieCloud').textContent = genieLines[genieIdx];
+    }, 4500);
+
+    // --- Profile Picture Upload (Per-User) ---
+    function applySavedAvatar() {
+      const saved = localStorage.getItem('echoPic_' + currentUser.id);
+      if (saved) {
+        $('profileImg').src = saved;
+        $('profileImg').style.display = 'block';
+        $('profileInitials').style.display = 'none';
+        $('sideAvatar').innerHTML = `<img src="${saved}">`;
+        $('topAvatar').innerHTML = `<img src="${saved}">`;
+      } else {
+        $('profileImg').style.display = 'none';
+        $('profileInitials').style.display = 'block';
+        $('profileInitials').textContent = currentUser.initials;
+        $('sideAvatar').textContent = currentUser.initials;
+        $('topAvatar').textContent = currentUser.initials;
+      }
+    }
+    $('picUpload').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        localStorage.setItem('echoPic_' + currentUser.id, ev.target.result);
+        applySavedAvatar();
+        toast('Profile picture updated!');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // --- Live Attendance Timer (Ticks for all online users) ---
+    let checkedIn = true;
+    setInterval(() => {
+      USERS.forEach(u => {
+        if (u.status === 'online' && (u.id !== currentUser.id || checkedIn)) {
+          u.workedSec++;
+        }
+      });
+      if ($('attTimer')) $('attTimer').textContent = formatDur(currentUser.workedSec);
+      if (currentUser.role === 'Manager' && $('connect').classList.contains('active')) {
+        renderEmployeeTimings();
+      }
+    }, 1000);
+
+    function toggleAttendance() {
+      checkedIn = !checkedIn;
+      currentUser.status = checkedIn ? 'online' : 'away';
+      $('attBadge').textContent = checkedIn ? '● Checked In' : '● Checked Out';
+      $('attBadge').className = checkedIn ? 'tag done' : 'tag warn';
+      $('attBtn').textContent = checkedIn ? '⏸ Check Out for Today' : '▶ Resume Work / Check In';
+      renderConnect();
+      toast(checkedIn ? 'Checked in — timer resumed!' : 'Checked out — great work today!');
+    }
+
+    // --- CONNECT (Teams-like Chat) ---
+    const CHANNELS = [
+      { id: "ch_general", name: "# general", meta: "Company-wide announcements" },
+      { id: "ch_eng", name: "# engineering", meta: "Backend, Redis & architecture" },
+      { id: "ch_product", name: "# product", meta: "Roadmap & releases" }
+    ];
+    let activeRoom = "ch_general";
+
+    function loadConnectStore() {
+      const raw = localStorage.getItem('echoConnectMsgs');
+      if (raw) return JSON.parse(raw);
+      return {
+        ch_general: [
+          { from: "Priya Nair", role: "Manager", text: "Good morning team! Remember to log your key decisions in Echo.", time: "09:15 AM" },
+          { from: "Alex Smith", role: "Employee", text: "Morning Priya! Just uploaded the Phoenix Analytics bug report.", time: "09:22 AM" }
+        ],
+        ch_eng: [
+          { from: "Tom Becker", role: "Employee", text: "Redis timeouts are spiking again on Phoenix.", time: "10:05 AM" },
+          { from: "Priya Nair", role: "Manager", text: "Check Echo Brain — Atlas fixed that exact issue in 2025!", time: "10:07 AM" }
+        ],
+        ch_product: []
+      };
+    }
+    let connectMsgs = loadConnectStore();
+
+    function dmRoomId(u1, u2) { return 'dm_' + [u1, u2].sort().join('_'); }
+
+    function renderConnect() {
+      const onlineCount = USERS.filter(u => u.status === 'online').length;
+      $('onlineBadge').textContent = onlineCount;
+      $('onlineCountTag').textContent = `${onlineCount} Online`;
+
+      let html = `<div class="connect-sec">Channels</div>`;
+      CHANNELS.forEach(c => {
+        html += `<button class="connect-item ${activeRoom === c.id ? 'active' : ''}" onclick="openConnectRoom('${c.id}','${esc(c.name)}','${esc(c.meta)}')"><span>${esc(c.name)}</span></button>`;
+      });
+
+      html += `<div class="connect-sec">Direct Messages</div>`;
+      USERS.filter(u => u.id !== currentUser.id).forEach(u => {
+        const rid = dmRoomId(currentUser.id, u.id);
+        html += `
+          <button class="connect-item ${activeRoom === rid ? 'active' : ''}" onclick="openConnectRoom('${rid}','${esc(u.name)}','${esc(u.role)} · ${esc(u.dept)}')">
+            <span class="status-dot ${u.status === 'away' ? 'away' : ''}"></span>
+            <span style="flex:1">${esc(u.name)}</span>
+            <small class="muted">${u.role === 'Manager' ? '👑' : ''}</small>
+          </button>`;
+      });
+      $('connectSidebar').innerHTML = html;
+      renderConnectMessages();
+      if (currentUser.role === 'Manager') renderEmployeeTimings();
+    }
+
+    function openConnectRoom(id, title, meta) {
+      activeRoom = id;
+      $('activeRoomTitle').textContent = title;
+      $('activeRoomMeta').textContent = meta;
+      renderConnect();
+    }
+
+    function renderConnectMessages() {
+      const list = connectMsgs[activeRoom] || [];
+      $('connectMsgs').innerHTML = list.length
+        ? list.map(m => `
+            <div class="cmsg ${m.from === currentUser.name ? 'mine' : ''}">
+              <div class="cmsg-meta"><b>${esc(m.from)} (${esc(m.role)})</b><span>${esc(m.time)}</span></div>
+              <div>${esc(m.text)}</div>
+            </div>`).join('')
+        : '<div class="muted" style="margin:auto">No messages yet. Say hello! 👋</div>';
+      $('connectMsgs').scrollTop = $('connectMsgs').scrollHeight;
+    }
+
+    function renderEmployeeTimings() {
+      const emps = USERS.filter(u => u.role === 'Employee');
+      $('employeeTimingsList').innerHTML = emps.map(e => `
+        <div class="timing-card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <b>${esc(e.name)}</b>
+            <span class="tag ${e.status === 'online' ? 'done' : 'warn'}">${e.status === 'online' ? '● Online' : '● Away'}</span>
+          </div>
+          <small class="muted">${esc(e.dept)} · Employee</small>
+          <div class="timing-row"><span>Login Time:</span><b>${esc(e.loginTime)}</b></div>
+          <div class="timing-row"><span>Working Today:</span><b style="color:var(--teal)">${formatDur(e.workedSec)}</b></div>
+        </div>`).join('');
+    }
+
+    $('connectForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const txt = $('connectInput').value.trim();
+      if (!txt) return;
+      if (!connectMsgs[activeRoom]) connectMsgs[activeRoom] = [];
+      connectMsgs[activeRoom].push({
+        from: currentUser.name,
+        role: currentUser.role,
+        text: txt,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      localStorage.setItem('echoConnectMsgs', JSON.stringify(connectMsgs));
+      $('connectInput').value = '';
+      renderConnectMessages();
+    });
+
+    // --- Home Projects Tracker ---
+    const homeProjects = {
+      ongoing: [
+        { name: "Phoenix Analytics v2", duration: "Oct 2026 – Dec 2026 (3 mos)", progress: 78, alert: "🚨 2 days to deadline! Turbo mode ON — grab coffee & ship it! ☕🚀", urgent: true },
+        { name: "Core Platform Auth Migration", duration: "Nov 2026 – Jan 2027 (3 mos)", progress: 52, alert: "⚡ Smooth sailing — 18 days left. Keep the momentum rolling!", urgent: false }
+      ],
+      upcoming: [
+        { name: "Project Echo Mobile App", duration: "Jan 2027 – Apr 2027 (4 mos)", progress: 0, alert: "🗓️ Kickoff next month — time to sharpen the specs!", urgent: false },
+        { name: "AI Compliance & Audit Hub", duration: "Feb 2027 – May 2027 (4 mos)", progress: 0, alert: "🔮 Scheduled for Q1 2027 — resource planning underway.", urgent: false }
+      ],
+      completed: [
+        { name: "Atlas Payments Redis Overhaul", duration: "Jul 2025 – Sep 2025 (3 mos)", progress: 100, alert: "🏆 Completed on time! Zero timeouts since launch.", urgent: false },
+        { name: "Developer Onboarding Portal", duration: "Mar 2026 – Jun 2026 (4 mos)", progress: 100, alert: "✅ Shipped & adopted by 100% of new hires!", urgent: false }
+      ]
+    };
+
+    function filterHomeProjects(status) {
+      ['ptOngoing', 'ptUpcoming', 'ptCompleted'].forEach(id => $(id).classList.remove('active'));
+      $(status === 'ongoing' ? 'ptOngoing' : status === 'upcoming' ? 'ptUpcoming' : 'ptCompleted').classList.add('active');
+      $('homeProjectsGrid').innerHTML = (homeProjects[status] || []).map(p => `
+        <div class="proj-card">
+          <div class="proj-head">
+            <div><h3 style="font-size:15px">${esc(p.name)}</h3><small class="muted">Tenure: ${esc(p.duration)}</small></div>
+            <span class="tag ${status === 'completed' ? 'done' : status === 'upcoming' ? 'up' : (p.urgent ? 'urgent' : 'warn')}">${p.progress}% Done</span>
+          </div>
+          <div class="bartrack"><div class="barfill" style="width:${p.progress}%"></div></div>
+          <div class="deadline-alert ${p.urgent ? '' : 'chill'}">${esc(p.alert)}</div>
+        </div>`).join('');
+    }
+    filterHomeProjects('ongoing');
+
+    // --- Date & Access Checkboxes ---
+    function setTodayDate() { $('srcDate').value = new Date().toISOString().split('T')[0]; }
+    setTodayDate();
+    $('chkEveryone').addEventListener('change', e => {
+      if (e.target.checked) document.querySelectorAll('.role-chk').forEach(c => c.checked = false);
+    });
+    document.querySelectorAll('.role-chk').forEach(c => c.addEventListener('change', e => {
+      if (e.target.checked) $('chkEveryone').checked = false;
+    }));
+
+    function go(p) {
+      document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+      $(p).classList.add('active');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+      $('pagetitle').textContent = ({
+        home: 'Home', connect: 'Connect', overview: 'Overview', ask: 'AI assistant',
+        insights: 'Brain / Insights & Graph', files: 'Brain / Knowledge library',
+        upload: 'Upload & text form', team: 'People & access', history: 'History'
+      })[p];
+      if (p === 'insights') renderKnowledgeGraph();
+      if (p === 'connect') renderConnect();
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.page));
+
+    function switchHistoryTab(which) {
+      $('histDecisions').style.display = which === 'decisions' ? 'block' : 'none';
+      $('histUploads').style.display = which === 'uploads' ? 'block' : 'none';
+      $('tabDecBtn').classList.toggle('active', which === 'decisions');
+      $('tabFileBtn').classList.toggle('active', which === 'uploads');
+    }
+
+    async function loadAllData() {
+      try {
+        const [healthRes, docsRes, insRes, anRes] = await Promise.all([
+          fetch(`${API_URL}/`), fetch(`${API_URL}/documents`),
+          fetch(`${API_URL}/insights`), fetch(`${API_URL}/analytics`)
+        ]);
+        if (healthRes.ok) {
+          $('apiStatus').textContent = '● Backend connected';
+          $('apiStatus').classList.remove('offline');
+        }
+        docsCache = await docsRes.json();
+        insightsCache = await insRes.json();
+        analyticsCache = await anRes.json();
+        renderDocuments();
+        renderInsights();
+        renderAnalytics();
+        renderHistory();
+        renderKnowledgeGraph();
+        populateProjectFilter();
+      } catch {
+        $('apiStatus').textContent = '● Backend offline';
+        $('apiStatus').classList.add('offline');
+      }
+    }
+
+    function populateProjectFilter() {
+      const projects = [...new Set(docsCache.map(d => d.project_name).filter(Boolean))].sort();
+      const select = $('projectFilter');
+      const cur = select.value;
+      select.innerHTML = '<option value="All">All Projects</option>' + projects.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+      if (projects.includes(cur)) select.value = cur;
+      $('projectSuggestions').innerHTML = projects.map(p => `<option value="${esc(p)}">`).join('');
+    }
+
+    function renderDocuments() {
+      $('statdocs').textContent = docsCache.length;
+      const q = ($('filter')?.value || '').toLowerCase();
+      const filtered = docsCache.filter(d =>
+        (d.title || d.filename || '').toLowerCase().includes(q) ||
+        (d.project_name || '').toLowerCase().includes(q) ||
+        (d.team_name || '').toLowerCase().includes(q)
+      );
+      const makeRow = d => `
+        <div class="docrow">
+          <div class="fileicon">${esc((d.file_type || 'DOC').slice(0, 4).toUpperCase())}</div>
+          <div class="docmeta">
+            <b><a href="${esc(d.file_url)}" target="_blank">${esc(d.title || d.filename)}</a></b>
+            <small>${esc(d.project_name || 'General')} · ${esc(d.doc_type || 'Update')} · ${esc(d.doc_date || '')} · Access: ${esc((d.access_roles || ['Everyone']).join(', '))}</small>
+            ${d.summary ? `<small style="color:#475467;margin-top:4px">${esc(d.summary)}</small>` : ''}
+          </div>
+          <span class="tag">${esc(d.file_type || 'Text')}</span>
+        </div>`;
+      $('filelist').innerHTML = filtered.length ? filtered.map(makeRow).join('') : '<p class="muted">No documents found.</p>';
+      $('recent').innerHTML = docsCache.length ? docsCache.slice(0, 5).map(makeRow).join('') : '<p class="muted">No documents uploaded yet.</p>';
+    }
+
+    function formatInsightLabel(t) {
+      if (t === 'conflict') return '⚠️ Conflict Detected';
+      if (t === 'update') return '🔄 Knowledge Updated';
+      if (t === 'extension') return '➕ Knowledge Extended';
+      return '💡 Forgotten Knowledge';
+    }
+    function insightClass(t) { return t === 'conflict' ? 'conflict' : (t === 'update' ? 'update' : ''); }
+
+    function renderInsights() {
+      $('statinsights').textContent = insightsCache.length;
+      $('insightbadge').textContent = insightsCache.length;
+      $('insightbadge').style.display = insightsCache.length > 0 ? 'inline-block' : 'none';
+      $('insightslist').innerHTML = insightsCache.length
+        ? insightsCache.map(i => `
+            <div class="insight-card ${insightClass(i.insight_type)}">
+              <span class="insight-tag">${formatInsightLabel(i.insight_type)}</span>
+              <h3 style="margin-bottom:6px">${esc(i.title)}</h3>
+              <p style="margin:0;line-height:1.55">${esc(i.explanation)}</p>
+            </div>`).join('')
+        : '<p class="muted">No proactive insights yet.</p>';
+      $('recentinsights').innerHTML = insightsCache.length
+        ? insightsCache.slice(0, 4).map(i => `
+            <div class="activity">
+              <div class="dot ${i.insight_type === 'conflict' ? 'red' : ''}"></div>
+              <div><b>${esc(i.title)}</b><br><small>${formatInsightLabel(i.insight_type)}</small></div>
+            </div>`).join('')
+        : '<p class="muted">No discoveries yet.</p>';
+    }
+
+    function renderBars(elId, obj) {
+      const entries = Object.entries(obj || {});
+      if (!entries.length) { $(elId).innerHTML = '<p class="muted">No data yet.</p>'; return; }
+      const max = Math.max(...entries.map(e => e[1]), 1);
+      $(elId).innerHTML = entries.map(([k, v]) => `
+        <div class="barrow">
+          <div class="barlabel" title="${esc(k)}">${esc(k)}</div>
+          <div class="bartrack"><div class="barfill" style="width:${Math.round((v / max) * 100)}%"></div></div>
+          <div class="barval">${v}</div>
+        </div>`).join('');
+    }
+
+    function renderAnalytics() {
+      if (!analyticsCache) return;
+      $('anSources').textContent = analyticsCache.sources_count;
+      $('anUnits').textContent = analyticsCache.knowledge_units;
+      $('anDecisions').textContent = analyticsCache.decisions_count;
+      $('statdecisions').textContent = analyticsCache.decisions_count;
+      $('anConflicts').textContent = analyticsCache.open_conflicts;
+      renderBars('chartType', analyticsCache.by_type);
+      renderBars('chartProject', analyticsCache.by_project);
+      $('infoGaps').innerHTML = (analyticsCache.information_gaps || []).length
+        ? analyticsCache.information_gaps.map(g => `<div class="insight-card update" style="margin:8px 0;padding:10px 12px">${esc(g)}</div>`).join('')
+        : '<p class="muted">No major information gaps detected.</p>';
+      $('nextActions').innerHTML = (analyticsCache.suggested_actions || []).map(a => `<li>${esc(a)}</li>`).join('');
+    }
+
+    // --- Interactive Draggable Knowledge Graph ---
+    let kgNodes = [], kgEdges = [], selectedNodeId = null, dragNode = null;
+
+    function buildGraphData() {
+      const svg = $('kgraph');
+      const w = svg.clientWidth || 720, h = 440;
+      kgNodes = []; kgEdges = [];
+      const showProj = $('kgProj').checked, showDocs = $('kgDocs').checked;
+      const showDecs = $('kgDecs').checked, showPpl = $('kgPpl').checked;
+      const nodeMap = {};
+      const addNode = n => { if (!nodeMap[n.id]) { nodeMap[n.id] = n; kgNodes.push(n); } };
+
+      const projects = [...new Set(docsCache.map(d => d.project_name || 'General'))];
+      projects.forEach((p, i) => {
+        if (!showProj) return;
+        const angle = (i / Math.max(projects.length, 1)) * Math.PI * 2;
+        addNode({ id: 'proj_' + p, type: 'project', label: p, sub: 'Project', x: w * 0.5 + Math.cos(angle) * (w * 0.28), y: h * 0.5 + Math.sin(angle) * (h * 0.28) });
+      });
+
+      const peopleSet = new Set();
+      docsCache.slice(0, 10).forEach((d, i) => {
+        const pId = 'proj_' + (d.project_name || 'General');
+        const pNode = nodeMap[pId];
+        const baseX = pNode ? pNode.x : w * 0.5, baseY = pNode ? pNode.y : h * 0.5;
+        const dId = 'doc_' + d.id;
+
+        if (showDocs) {
+          addNode({ id: dId, type: 'document', label: (d.title || d.filename).slice(0, 22), sub: `${d.file_type || 'Doc'} · ${d.doc_date || ''}`, x: Math.max(60, Math.min(w - 60, baseX + Math.cos(i * 1.7) * 95)), y: Math.max(45, Math.min(h - 45, baseY + Math.sin(i * 1.7) * 75)) });
+          if (showProj) kgEdges.push({ from: pId, to: dId, style: 'solid' });
+        }
+        if (showPpl) {
+          const person = d.uploaded_by || d.team_name || 'Alex Smith';
+          const pplId = 'ppl_' + person;
+          if (!peopleSet.has(person)) {
+            peopleSet.add(person);
+            addNode({ id: pplId, type: 'person', label: person, sub: 'Team Member', x: Math.max(60, Math.min(w - 60, w * 0.5 + Math.cos(peopleSet.size * 2.1) * 140)), y: Math.max(45, Math.min(h - 45, h * 0.5 + Math.sin(peopleSet.size * 2.1) * 110)) });
+          }
+          if (showDocs) kgEdges.push({ from: pplId, to: dId, style: 'solid' });
+        }
+        if (showDecs && d.key_decisions && d.key_decisions.length) {
+          const decText = d.key_decisions[0], decId = 'dec_' + d.id;
+          addNode({ id: decId, type: 'decision', label: decText.slice(0, 22), sub: decText, x: Math.max(60, Math.min(w - 60, baseX + Math.cos(i * 2.5 + 1) * 125)), y: Math.max(45, Math.min(h - 45, baseY + Math.sin(i * 2.5 + 1) * 95)) });
+          if (showDocs) kgEdges.push({ from: dId, to: decId, style: 'solid' });
+        }
+      });
+
+      insightsCache.forEach(ins => {
+        const a = 'doc_' + ins.source_doc_id, b = 'doc_' + ins.related_doc_id;
+        if (nodeMap[a] && nodeMap[b]) kgEdges.push({ from: a, to: b, style: ins.insight_type === 'conflict' ? 'conflict' : 'echo' });
+      });
+    }
+
+    function drawKnowledgeGraph() {
+      const svg = $('kgraph');
+      if (!svg) return;
+      if (!kgNodes.length) {
+        svg.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="#6b7789">Upload documents to visualize your Knowledge Graph</text>`;
+        return;
+      }
+      const connectedSet = new Set();
+      if (selectedNodeId) {
+        connectedSet.add(selectedNodeId);
+        kgEdges.forEach(e => { if (e.from === selectedNodeId) connectedSet.add(e.to); if (e.to === selectedNodeId) connectedSet.add(e.from); });
+      }
+      const nodeById = Object.fromEntries(kgNodes.map(n => [n.id, n]));
+      let html = '';
+
+      kgEdges.forEach(e => {
+        const a = nodeById[e.from], b = nodeById[e.to];
+        if (!a || !b) return;
+        const active = !selectedNodeId || (e.from === selectedNodeId || e.to === selectedNodeId);
+        const color = e.style === 'conflict' ? '#d94848' : (e.style === 'echo' ? '#e08e26' : '#c5ccd6');
+        const dash = e.style === 'conflict' ? '6,4' : (e.style === 'echo' ? '3,4' : '');
+        html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${active ? 1.8 : 1}" opacity="${active ? 0.9 : 0.15}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`;
+      });
+
+      kgNodes.forEach(n => {
+        const active = !selectedNodeId || connectedSet.has(n.id);
+        let shape = '';
+        if (n.type === 'project') shape = `<circle cx="${n.x}" cy="${n.y}" r="13" fill="#1b8a84" stroke="#fff" stroke-width="2.5"/>`;
+        else if (n.type === 'document') shape = `<rect x="${n.x - 8}" y="${n.y - 9}" width="16" height="18" rx="3" fill="#fff" stroke="#5b6879" stroke-width="2"/>`;
+        else if (n.type === 'decision') shape = `<polygon points="${n.x},${n.y - 10} ${n.x + 10},${n.y} ${n.x},${n.y + 10} ${n.x - 10},${n.y}" fill="#fff" stroke="#c96a2b" stroke-width="2"/>`;
+        else shape = `<circle cx="${n.x}" cy="${n.y}" r="9" fill="#fff" stroke="#7c5cbf" stroke-width="2"/>`;
+        html += `<g class="kg-node" data-id="${esc(n.id)}" opacity="${active ? 1 : 0.2}" style="cursor:grab">${shape}<text x="${n.x}" y="${n.y + 24}" text-anchor="middle" font-size="11" font-weight="${n.type === 'project' ? 700 : 500}" fill="#2b3648">${esc(n.label)}</text></g>`;
+      });
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('.kg-node').forEach(el => {
+        el.addEventListener('mousedown', e => { e.stopPropagation(); const id = el.getAttribute('data-id'); dragNode = nodeById[id]; selectKgNode(id); });
+      });
+    }
+
+    function selectKgNode(id) {
+      selectedNodeId = id;
+      drawKnowledgeGraph();
+      const nodeById = Object.fromEntries(kgNodes.map(n => [n.id, n]));
+      const n = nodeById[id];
+      if (!n) return;
+      const conns = [];
+      kgEdges.forEach(e => { if (e.from === id && nodeById[e.to]) conns.push(nodeById[e.to]); if (e.to === id && nodeById[e.from]) conns.push(nodeById[e.from]); });
+      $('kgDetail').innerHTML = `
+        <div><span class="tag">${esc(n.type.toUpperCase())}</span><h2 style="margin-top:8px">${esc(n.label)}</h2><div class="muted" style="font-size:12px">${esc(n.sub)}</div></div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:6px">${conns.length} CONNECTIONS</div>
+        ${conns.length ? conns.map(c => `<div class="kg-conn" onclick="selectKgNode('${esc(c.id)}')"><b>${esc(c.label)}</b><br><small class="muted">${esc(c.type)}</small></div>`).join('') : '<div class="muted">No visible connections.</div>'}
+        <button class="btn" style="margin-top:auto" onclick="selectedNodeId=null;drawKnowledgeGraph();$('kgDetail').innerHTML='<div class=muted style=margin:auto;text-align:center>Select a node to see what connects to it.</div>'">Clear selection</button>`;
+    }
+
+    $('kgraph').addEventListener('mousemove', e => {
+      if (!dragNode) return;
+      const rect = $('kgraph').getBoundingClientRect();
+      dragNode.x = Math.max(25, Math.min(rect.width - 25, e.clientX - rect.left));
+      dragNode.y = Math.max(25, Math.min(rect.height - 25, e.clientY - rect.top));
+      drawKnowledgeGraph();
+    });
+    window.addEventListener('mouseup', () => { dragNode = null; });
+    function renderKnowledgeGraph() { buildGraphData(); drawKnowledgeGraph(); }
+
+    function renderHistory() {
+      const decRows = [];
+      docsCache.forEach(d => {
+        (d.key_decisions || []).forEach(dec => {
+          decRows.push(`<tr><td><b>${esc(dec)}</b></td><td><span class="tag">${esc(d.project_name || 'General')}</span></td><td><a href="${esc(d.file_url)}" target="_blank">${esc(d.title || d.filename)}</a></td><td>${esc(d.doc_date || '')}</td><td>${esc(d.uploaded_by || d.team_name || 'Alex Smith')}</td></tr>`);
+        });
+      });
+      $('decisionHistoryBody').innerHTML = decRows.length ? decRows.join('') : '<tr><td colspan="5" class="muted">No decisions recorded yet.</td></tr>';
+
+      const fileRows = docsCache.map(d => `
+        <tr>
+          <td><b><a href="${esc(d.file_url)}" target="_blank">${esc(d.title || d.filename)}</a></b><br><small class="muted">${esc(d.filename)}</small></td>
+          <td><span class="tag">${esc(d.file_type || 'Text')}</span></td>
+          <td>${esc(d.project_name || 'General')}</td>
+          <td>${esc(d.uploaded_by || 'Alex Smith')}</td>
+          <td>${esc(d.uploaded_at || d.doc_date || '')}</td>
+          <td>${esc((d.access_roles || ['Everyone']).join(', '))}</td>
+        </tr>`);
+      $('uploadHistoryBody').innerHTML = fileRows.length ? fileRows.join('') : '<tr><td colspan="6" class="muted">No files uploaded yet.</td></tr>';
+    }
+
+    $('filter').addEventListener('input', renderDocuments);
+
+    function fillExample() {
+      $('srcTitle').value = 'Atlas incident review, 6 Dec';
+      $('srcType').value = 'Meeting transcript';
+      $('srcProject').value = 'Atlas Payments';
+      setTodayDate();
+      $('chkEveryone').checked = true;
+      document.querySelectorAll('.role-chk').forEach(c => c.checked = false);
+      $('srcContent').value = 'Decision: Keep async Redis connection pool at max_connections=50 with health_check_interval=30.\nUpdate: Latency dropped by 42% after deploying the fix across all FastAPI workers.';
+    }
+
+    function getSelectedRoles() {
+      if ($('chkEveryone').checked) return ['Everyone'];
+      const roles = [...document.querySelectorAll('.role-chk:checked')].map(c => c.value);
+      return roles.length ? roles : ['Everyone'];
+    }
+
+    function renderEvolutionCard(evo) {
+      if (!evo) return '';
+      return `<div class="insight-card ${insightClass(evo.evolution_type)}" style="margin-top:8px"><span class="insight-tag">${formatInsightLabel(evo.evolution_type)}</span><div><b>${esc(evo.title)}</b></div><p style="margin:6px 0 0;font-size:13px">${esc(evo.explanation)}</p></div>`;
+    }
+
+    $('sourceForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const file = $('srcFile').files[0];
+      const content = $('srcContent').value.trim();
+      if (!file && !content) { toast('Please upload a file or paste content.'); return; }
+      $('srcSubmitBtn').disabled = true;
+      $('srcSubmitBtn').textContent = 'Adding to memory…';
+      const roles = getSelectedRoles();
+
+      try {
+        let res;
+        if (file) {
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('title', $('srcTitle').value.trim());
+          fd.append('project_name', $('srcProject').value.trim());
+          fd.append('doc_type', $('srcType').value);
+          fd.append('doc_date', $('srcDate').value);
+          fd.append('access_roles', roles.join(','));
+          fd.append('uploaded_by', currentUser.name);
+          res = await fetch(`${API_URL}/upload`, { method: 'POST', body: fd });
+        } else {
+          res = await fetch(`${API_URL}/ingest-text`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: $('srcTitle').value.trim(),
+              project_name: $('srcProject').value.trim(),
+              doc_type: $('srcType').value,
+              doc_date: $('srcDate').value,
+              access_roles: roles,
+              uploaded_by: currentUser.name,
+              content
+            })
+          });
+        }
+        const data = await res.json();
+        if (res.ok) {
+          toast('Added to organizational memory!');
+          $('srcResult').innerHTML = renderEvolutionCard(data.evolution);
+          $('sourceForm').reset();
+          setTodayDate();
+          $('chkEveryone').checked = true;
+          await loadAllData();
+        } else {
+          toast(data.detail || 'Upload failed.');
+        }
+      } catch {
+        toast('Backend connection error.');
+      }
+      $('srcSubmitBtn').disabled = false;
+      $('srcSubmitBtn').textContent = 'Add to memory';
+    });
+
+    // --- In-Chat File Upload (📎) ---
+    $('chatfile').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      e.target.value = '';
+      const ub = document.createElement('div');
+      ub.className = 'bubble me';
+      ub.textContent = `📎 Uploaded in chat: ${file.name}`;
+      $('messages').appendChild(ub);
+
+      const sb = document.createElement('div');
+      sb.className = 'bubble';
+      sb.textContent = `Indexing ${file.name} and checking how it updates existing memory…`;
+      $('messages').appendChild(sb);
+      $('messages').scrollTop = $('messages').scrollHeight;
+
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('uploaded_by', currentUser.name);
+      try {
+        const res = await fetch(`${API_URL}/upload`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (res.ok) {
+          sb.innerHTML = `<div><b>✅ Added "${esc(file.name)}"</b> (${data.chunks_stored} chunks indexed).</div>${renderEvolutionCard(data.evolution)}`;
+          await loadAllData();
+        } else {
+          sb.textContent = `Upload failed: ${data.detail || 'Error'}`;
+        }
+      } catch {
+        sb.textContent = 'Backend connection error.';
+      }
+      $('messages').scrollTop = $('messages').scrollHeight;
+    });
+
+    // --- AI Chat ---
+    function askExample(q) { $('chatq').value = q; $('chatform').requestSubmit(); }
+
+    $('chatform').addEventListener('submit', async e => {
+      e.preventDefault();
+      const q = $('chatq').value.trim();
+      if (!q) return;
+      const ub = document.createElement('div');
+      ub.className = 'bubble me';
+      ub.textContent = q;
+      $('messages').appendChild(ub);
+      $('chatq').value = '';
+      $('sendbtn').disabled = true;
+
+      const th = document.createElement('div');
+      th.className = 'bubble';
+      th.textContent = 'Running hybrid semantic + keyword search…';
+      $('messages').appendChild(th);
+      $('messages').scrollTop = $('messages').scrollHeight;
+
+      try {
+        const res = await fetch(`${API_URL}/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            chat_history: chatHistory,
+            project_filter: $('projectFilter').value,
+            min_confidence: parseFloat($('confFilter').value || '0')
+          })
+        });
+        const data = await res.json();
+        const uid = 'think_' + Date.now();
+        const stepsHtml = (data.thinking_steps || []).map(s => `<div>• ${esc(s)}</div>`).join('');
+        const sourcesHtml = (data.sources && data.sources.length)
+          ? `<div class="sources-box"><b>Verified Sources:</b><br>${data.sources.map(s => `<a href="${esc(s.file_url)}" target="_blank">📎 ${esc(s.filename)} · ${s.confidence}% (${esc(s.match_mode)})</a>`).join('')}</div>`
+          : '';
+        const followUpsHtml = (data.follow_up_questions && data.follow_up_questions.length)
+          ? `<div class="followups">${data.follow_up_questions.map(fq => `<button onclick="askExample('${esc(fq).replace(/'/g, "\\'")}')">↳ ${esc(fq)}</button>`).join('')}</div>`
+          : '';
+
+        th.innerHTML = `
+          <div class="bubble-head">
+            <span class="conf-badge ${esc(data.confidence_label)}">${esc(data.confidence_label)} Confidence · ${data.confidence_score}%</span>
+            <button type="button" class="dots-btn" onclick="document.getElementById('${uid}').classList.toggle('open')">•••</button>
+          </div>
+          <div class="thinking-box" id="${uid}"><b>AI Retrieval & Thinking Steps</b>${stepsHtml}</div>
+          <div>${esc(data.answer)}</div>
+          ${sourcesHtml}
+          ${followUpsHtml}`;
+        chatHistory.push({ role: 'user', content: q }, { role: 'assistant', content: data.answer });
+        answerCount++;
+        $('statanswers').textContent = answerCount;
+      } catch {
+        th.textContent = 'Could not reach backend server.';
+      }
+      $('sendbtn').disabled = false;
+      $('messages').scrollTop = $('messages').scrollHeight;
+    });
+  </script>
+</body>
+</html>

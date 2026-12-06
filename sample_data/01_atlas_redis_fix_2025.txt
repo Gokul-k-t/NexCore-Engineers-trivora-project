@@ -1,0 +1,8 @@
+Project: Atlas Payments
+Team: Backend Infrastructure
+Date: 2025-09-14
+Title: Post-Mortem - Redis Connection Pool Exhaustion
+
+Issue: During peak traffic, our FastAPI workers hung with "TimeoutError: Max connections reached" on Redis.
+Root Cause: Default synchronous Redis client was creating new connections per request without closing idle ones.
+Solution: Switched to an async connection pool with max_connections=50 and socket_timeout=5s. Also enabled health_check_interval=30. This permanently fixed the outage.

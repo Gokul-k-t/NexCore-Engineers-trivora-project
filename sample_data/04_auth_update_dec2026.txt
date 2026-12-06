@@ -1,0 +1,6 @@
+Project: Core Platform
+Team: Platform Architecture
+Date: 2026-12-04
+Title: Updated Auth Standard for Microservices
+
+Decision: Effective immediately, all internal microservices will migrate to short-lived stateless JWT tokens (15-minute expiry) signed with RS256 to reduce PostgreSQL database load.

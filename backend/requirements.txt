@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-dotenv
+supabase
+adaption
+fastembed
+pypdf
+python-multipart
+python-docx
+python-pptx
