@@ -126,6 +126,7 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 150) -> List[str
     return [c for c in chunks if c]
 
 
+chunks = chunk_text(text)
 embeddings = [get_embedding(c) for c in chunks]
 
 
